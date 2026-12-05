@@ -198,7 +198,7 @@ export async function iniciarTotem(raiz, aoSair) {
         <div class="resultado-icone" aria-hidden="true"></div>
         <h2 id="r-titulo"></h2><p id="r-nome"></p><p id="r-detalhe"></p>
       </div>
-      <footer class="totem-rodape">${cfg.aparelho} · Reconhecimento facial com consentimento (LGPD). Nenhuma foto é guardada.</footer>
+      <footer class="totem-rodape">${cfg.aparelho}</footer>
       <canvas id="quadro" hidden></canvas>
     </div>`);
 

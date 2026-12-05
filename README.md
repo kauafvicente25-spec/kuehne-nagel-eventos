@@ -50,7 +50,7 @@ Pronto: esse é o link do sistema, já com **HTTPS de verdade** (o navegador lib
 | Quando | O que fazer |
 |---|---|
 | Antes | **Pessoas → + Cadastrar**: só o **nome completo** (ou importe uma planilha CSV com um nome por linha) |
-| Antes | Imprima o **termo** (Mais → Termo de consentimento), colete a assinatura e faça o **cadastro facial** (a câmera tira 6 fotos em 3 segundos; nenhuma é guardada) |
+| Antes | Faça o **cadastro facial** de cada um (a câmera tira 6 fotos em 3 segundos; nenhuma é guardada) |
 | Antes | **Mais → Backup → Salvar backup**, e guarde o arquivo no Drive/OneDrive da empresa |
 | Antes | **Eventos → + Novo evento**: nome, brinde, **quantas vezes cada pessoa pode pegar** e o tempo mínimo entre retiradas |
 | No dia | **Abrir evento → ▶ Iniciar totem** |
@@ -81,7 +81,7 @@ Cada aparelho tem os próprios dados. Para usar 2 ou mais aparelhos com os mesmo
 
 > Para eventos pequenos e médios, **um totem só** é o mais simples.
 
-## 4. Segurança e LGPD
+## 4. Segurança
 
 - **Nenhuma foto é guardada.** Do rosto fica só um código de 128 números.
 - O código é **criptografado (AES-256-GCM)**. A chave só abre com a senha do administrador (**PBKDF2-SHA256, 310 mil iterações**). Errou a senha 5 vezes, a espera fica cada vez maior.
@@ -91,7 +91,6 @@ Cada aparelho tem os próprios dados. Para usar 2 ou mais aparelhos com os mesmo
 - O **backup** é um arquivo criptografado que só abre com a senha.
 - **Auditoria** de tudo (Mais → Auditoria), inclusive tentativas de fraude e senhas erradas.
 - **Política de segurança de conteúdo (CSP)** bloqueia scripts de fora e qualquer envio de dados para outros sites.
-- **LGPD:** biometria é dado sensível (art. 5º, II). O sistema registra o consentimento (art. 11, I), permite revogar e apagar na hora (art. 8º, §5º; art. 18) e apaga a biometria de quem é desligado. O registro manual pela organização é a alternativa sem prejuízo para quem não quiser o facial. **Valide o termo com o Jurídico/DPO antes de usar.**
 
 ## 5. Cuidados importantes
 

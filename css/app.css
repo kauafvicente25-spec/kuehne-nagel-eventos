@@ -218,9 +218,6 @@ body.modo-totem { background: var(--fundo-totem); overflow: hidden; }
 .resultado[data-tipo="erro"] .resultado-icone::after { content: "!"; position: absolute; inset: 0; display: grid; place-items: center; font: 800 90px/1 system-ui, sans-serif; }
 @keyframes entra { from { opacity: 0; transform: scale(1.04); } }
 
-/* ---------- termo ---------- */
-.termo { background: #fff; padding: 1.5rem; border-radius: var(--raio); box-shadow: var(--sombra); }
-.termo h1 { font-size: 1.3rem; } .termo h2 { font-size: 1rem; margin-top: 1rem; }
 .assinaturas { margin-top: 2rem; line-height: 2.2; }
 
 @media print {
@@ -228,7 +225,6 @@ body.modo-totem { background: var(--fundo-totem); overflow: hidden; }
   body { background: #fff; }
   .barra-topo, .abas, .nao-imprimir, #avisos { display: none !important; }
   .pagina { padding: 0; max-width: none; }
-  .termo { box-shadow: none; padding: 0; }
 }
 
 /* ---------- retiradas ---------- */

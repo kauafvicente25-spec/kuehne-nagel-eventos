@@ -134,7 +134,7 @@ async function telaInicio() {
     <h1>${cfg.empresa}</h1>
     <section class="faixa-evento ${ev ? "aberto" : ""}">
       ${ev ? html`
-        <div>${selo("Evento aberto", "verde")}<h2>${ev.nome}</h2><p>${ev.brinde ? ev.brinde + " · " : ""}${textoLimite(ev)}${ev.local ? " · " + ev.local : ""}</p></div>
+        <div>${selo("Evento aberto", "verde")}<h2>${ev.nome}</h2><p>${ev.brinde ? ev.brinde + " · " : ""}${textoLimite(ev)}</p></div>
         <div class="faixa-acoes">
           <button class="botao totem-botao" data-acao="totem">▶ Iniciar totem</button>
           <a class="botao claro" href="#/eventos/${ev.id}">Lista ao vivo</a>
@@ -146,7 +146,6 @@ async function telaInicio() {
       <div class="numero"><strong>${ev ? pres.length : "–"}</strong><span>brindes entregues</span></div>
       <div class="numero"><strong>${pessoas.length}</strong><span>colaboradores</span></div>
       <div class="numero"><strong>${comBio}</strong><span>com cadastro facial</span></div>
-      <div class="numero"><strong>${pessoas.length ? Math.round((100 * comBio) / pessoas.length) : 0}%</strong><span>adesão ao facial</span></div>
     </div>
     ${!persistente ? html`<p class="alerta alerta-aviso">O navegador ainda não garantiu que os dados deste aparelho não serão apagados. Em <a href="#/backup">Backup</a>, toque em “Proteger dados” e faça backups regularmente.</p>` : ""}
     ${pessoas.length && !ultimoBackup ? html`<p class="alerta alerta-aviso">Você ainda não fez nenhum <a href="#/backup">backup</a>. Se o aparelho quebrar ou for formatado, os cadastros se perdem.</p>` : ""}
@@ -154,7 +153,7 @@ async function telaInicio() {
       <h2>Como usar</h2>
       <ol class="passos">
         <li>Cadastre os colaboradores em <a href="#/pessoas">Pessoas</a> (ou importe uma planilha).</li>
-        <li>Com o <a href="#/termo">termo de consentimento</a> assinado, faça o cadastro facial de quem aceitar.</li>
+        <li>Faça o cadastro facial de cada colaborador (só o nome e 3 segundos de câmera).</li>
         <li>Crie o evento em <a href="#/eventos">Eventos</a>, defina <strong>quantas vezes cada pessoa pode pegar o brinde</strong>, abra e toque em <strong>Iniciar totem</strong>.</li>
         <li>Quem passar do limite é <strong>bloqueado</strong> pelo totem. Acompanhe ao vivo e, no final, exporte a lista (CSV para Excel).</li>
       </ol>
@@ -180,14 +179,11 @@ function camposEvento(e = {}) {
         <select name="intervalo">${opcoes.map(([v, t]) => html`<option value="${v}" ${cru(v === intervalo ? "selected" : "")}>${t}</option>`)}</select></label>
     </div>
     <p class="nota">Ao passar do limite, o totem <strong>bloqueia</strong> a pessoa. O tempo mínimo evita contar duas vezes quem fica parado na frente do totem.</p>
-    <div class="grade-2">
-      <label>Data <input name="data" type="date" value="${e.data || hoje()}"></label>
-      <label>Local <input name="local" value="${e.local || ""}" maxlength="80" placeholder="ex.: Refeitório"></label>
-    </div>`;
+    <label>Data <input name="data" type="date" value="${e.data || hoje()}"></label>`;
 }
 const lerCamposEvento = (f) => ({
   nome: f.nome.value.trim(), brinde: f.brinde.value.trim(), limite: Number(f.limite.value),
-  intervalo: Number(f.intervalo.value), data: f.data.value, local: f.local.value.trim(),
+  intervalo: Number(f.intervalo.value), data: f.data.value,
 });
 
 async function telaEventos() {
@@ -221,7 +217,7 @@ async function telaEvento(id) {
   pagina(html`
     <p class="migalha"><a href="#/eventos">← Eventos</a></p>
     <h1>${ev.nome}</h1>
-    <p class="nota">${selo(ev.status, corStatus[ev.status])} ${ev.brinde ? html`<strong>${ev.brinde}</strong> · ` : ""}${textoLimite(ev)} · ${ev.data || "sem data"}${ev.local ? " · " + ev.local : ""}</p>
+    <p class="nota">${selo(ev.status, corStatus[ev.status])} ${ev.brinde ? html`<strong>${ev.brinde}</strong> · ` : ""}${textoLimite(ev)} · ${ev.data || "sem data"}</p>
     <div class="faixa-acoes">
       ${ev.status === "aberto" ? html`
         <button class="botao totem-botao" data-acao="totem">▶ Iniciar totem</button>
@@ -353,7 +349,7 @@ async function telaPessoas() {
       <div class="faixa-acoes"><a class="botao primario" href="#/pessoas/novo">+ Cadastrar</a></div></div>
     <details class="bloco">
       <summary class="botao">Importar planilha (CSV)</summary>
-      <p class="nota">Um <strong>nome completo por linha</strong> (a 1ª linha pode ser o cabeçalho “nome”). No Excel: uma coluna com os nomes → Salvar como → CSV. A importação cria só o cadastro; o rosto é feito depois, pessoa por pessoa, com o termo assinado.</p>
+      <p class="nota">Um <strong>nome completo por linha</strong> (a 1ª linha pode ser o cabeçalho “nome”). No Excel: uma coluna com os nomes → Salvar como → CSV. A importação cria só o cadastro; o rosto é cadastrado depois, pessoa por pessoa.</p>
       <input type="file" id="csv" accept=".csv,text/csv,text/plain">
     </details>
     <div class="filtros">
@@ -417,8 +413,8 @@ async function telaPessoa(id) {
     <section class="bloco">
       <h2>Biometria facial</h2>
       ${c.bio ? html`<p>${selo("cadastrada", "verde")} ${c.bio.n} amostras, guardadas só como números criptografados (nenhuma foto).</p>
-        <p class="nota">Consentimento: termo v${c.consentimento?.versao} em ${fmtDataHora(c.consentimento?.em)}.</p>
-        <button class="botao perigo" data-acao="revogar">Revogar consentimento e apagar biometria</button>`
+        <p class="nota">Cadastrada em ${fmtDataHora(c.consentimento?.em)}.</p>
+        <button class="botao perigo" data-acao="revogar">Apagar cadastro facial</button>`
         : html`<p>${selo("não cadastrada")} Retira o brinde pelo registro manual da organização.</p>
         ${c.revogado_em ? html`<p class="nota">Biometria apagada em ${fmtDataHora(c.revogado_em)}.</p>` : ""}`}
     </section>
@@ -435,12 +431,12 @@ async function telaPessoa(id) {
     </section>
     <div class="zona-perigo">
       ${c.ativo ? html`<button class="botao perigo" data-acao="desligar">Desligado da empresa</button>` : html`<button class="botao" data-acao="reativar">Reativar</button>`}
-      <button class="botao perigo" data-acao="excluir">Excluir cadastro (pedido do titular)</button>
+      <button class="botao perigo" data-acao="excluir">Excluir cadastro</button>
     </div>`, "pessoas");
 
   const acao = (n, fn) => { const b = $(`[data-acao="${n}"]`); if (b) b.addEventListener("click", fn); };
   const confirmar = (titulo, texto) => dialogo({ titulo, texto, ok: "Confirmar", perigo: true });
-  acao("revogar", async () => { if (await confirmar("Apagar a biometria?", "Use quando o colaborador revogar o consentimento. Ele continua podendo retirar pelo registro manual.") === null) return; await D.apagarBiometria(c.id); aviso("Biometria apagada."); render(); });
+  acao("revogar", async () => { if (await confirmar("Apagar a biometria?", "O rosto deixa de ser reconhecido. A pessoa continua podendo retirar pelo registro manual.") === null) return; await D.apagarBiometria(c.id); aviso("Biometria apagada."); render(); });
   acao("desligar", async () => { if (await confirmar("Marcar como desligado?", "A biometria é apagada na hora e o totem deixa de reconhecê-lo.") === null) return; await D.apagarBiometria(c.id, true); render(); });
   acao("reativar", async () => { await D.atualizarColaborador(c.id, { ativo: true }, "colaborador_reativado"); render(); });
   acao("excluir", async () => { if (await confirmar("Excluir definitivamente?", "Apaga cadastro e biometria. As presenças antigas ficam como comprovante.") === null) return; await D.excluirColaborador(c.id); ir("#/pessoas"); });
@@ -474,8 +470,6 @@ async function telaCadastro(id) {
       <div class="captura-dados">
         ${!c ? html`
           <label>Nome completo <input name="nome" required minlength="3" maxlength="120" autocomplete="off" autocapitalize="words" placeholder="ex.: Ana Souza Lima"></label>` : ""}
-        <label class="check consentimento"><input type="checkbox" id="consentimento">
-          <span>Confirmo que o colaborador <strong>leu e assinou</strong> o <a href="#/termo" target="_blank">termo de consentimento</a> (v${cfg.versao_termo}) e sabe que pode retirar pelo registro manual da organização, sem usar o rosto.</span></label>
         <ul class="dicas"><li>Rosto de frente, sem boné, óculos escuros ou máscara.</li><li>Luz de frente para o rosto.</li><li>Só uma pessoa na câmera.</li></ul>
         ${!c ? html`<label class="check"><input type="checkbox" id="proximo" checked><span>Depois de salvar, já abrir o cadastro do <strong>próximo</strong> colaborador</span></label>` : ""}
         <button type="button" class="botao primario largo" id="capturar" disabled>📷 Capturar rosto e salvar</button>
@@ -484,12 +478,11 @@ async function telaCadastro(id) {
       </div>
     </form>`, "pessoas");
 
-  const video = $("#video"), msg = $("#msg"), btn = $("#capturar"), consent = $("#consentimento"), form = $("#f");
+  const video = $("#video"), msg = $("#msg"), btn = $("#capturar"), form = $("#f");
   const proximo = () => !c && $("#proximo") && $("#proximo").checked;
   let cameraOk = false, ocupado = false;
   const mensagem = (t, tipo = "") => { msg.textContent = t; msg.className = "mensagem " + tipo; };
-  const atualizarBotao = () => { btn.disabled = !(cameraOk && consent.checked) || ocupado; };
-  consent.addEventListener("change", atualizarBotao);
+  const atualizarBotao = () => { btn.disabled = !cameraOk || ocupado; };
   limpezas.push(() => F.fecharCamera(video));
 
   const camposOk = () => {
@@ -579,10 +572,8 @@ async function telaMais() {
     <h1>Mais</h1>
     <ul class="lista">
       <li><a href="#/backup"><span><strong>Backup</strong><small>Salvar ou restaurar todos os dados (criptografado)</small></span><span class="lado">›</span></a></li>
-      <li><a href="#/termo"><span><strong>Termo de consentimento</strong><small>Para imprimir e colher assinaturas</small></span><span class="lado">›</span></a></li>
       <li><a href="#/ajustes"><span><strong>Ajustes</strong><small>Empresa, aparelho, sensibilidade, senha</small></span><span class="lado">›</span></a></li>
       <li><a href="#/auditoria"><span><strong>Auditoria</strong><small>Tudo o que aconteceu neste aparelho</small></span><span class="lado">›</span></a></li>
-      <li><a href="#/sobre"><span><strong>Segurança e LGPD</strong><small>Como os dados são protegidos</small></span><span class="lado">›</span></a></li>
     </ul>`, "mais");
 }
 
@@ -658,7 +649,6 @@ async function telaAjustes() {
         <small class="nota">Menor = mais rígido (menos chance de confundir pessoas, mais “não reconhecido”). Padrão 0,50.</small></label>
       <label class="check"><input type="checkbox" name="desafio" ${cru(cfg.desafio ? "checked" : "")}><span>Prova de vida (pedir para girar o rosto). Recomendado.</span></label>
       <label class="check"><input type="checkbox" name="inverter" ${cru(cfg.inverter ? "checked" : "")}><span>Inverter direção do desafio (só se o totem sempre disser “virou para o outro lado”).</span></label>
-      <label>Versão do termo de consentimento <input name="versao_termo" value="${cfg.versao_termo}" maxlength="10"></label>
       <label>Bloquear o painel após (minutos sem uso) <input name="bloqueio_min" type="number" min="1" max="120" value="${cfg.bloqueio_min}"></label>
       <button class="botao primario">Salvar ajustes</button>
     </form>
@@ -677,7 +667,7 @@ async function telaAjustes() {
     await D.salvarConfig({
       empresa: f.empresa.value.trim(), unidade: f.unidade.value.trim(), aparelho: f.aparelho.value.trim(),
       detector: f.detector.value, limiar: Number(f.limiar.value), desafio: f.desafio.checked, inverter: f.inverter.checked,
-      versao_termo: f.versao_termo.value.trim() || "1.0", bloqueio_min: Math.max(1, Number(f.bloqueio_min.value) || 10),
+      bloqueio_min: Math.max(1, Number(f.bloqueio_min.value) || 10),
     });
     F.definirDetector(f.detector.value);
     await A.auditar("ajustes_alterados");
@@ -706,46 +696,6 @@ async function telaAuditoria() {
     <p class="nota">Últimos 400 registros. Em destaque: senhas erradas e tentativas de fraude no totem.</p>
     <ul class="lista compacta auditoria">${linhas.map((l) => html`
       <li class="${/falhou|incorreta|revogado_usado/.test(l.acao) ? "alerta-linha" : ""}"><span><code>${l.acao}</code><small>${l.detalhe}</small></span><small class="lado">${fmtDataHora(l.em)}</small></li>`)}</ul>`, "mais");
-}
-
-async function telaTermo() {
-  const cfg = await D.config();
-  pagina(html`
-    <div class="nao-imprimir"><p class="migalha"><a href="#/mais">← Mais</a></p>
-    <p class="alerta alerta-aviso">Modelo: peça para o Jurídico/DPO da empresa revisar antes de usar.</p>
-    ${nativo() ? html`<p class="nota">Para imprimir, abra o site no computador e vá em Mais → Termo de consentimento.</p>` : html`<button class="botao primario" data-acao="imprimir">🖨 Imprimir termo</button>`}</div>
-    <article class="termo">
-      <h1>Termo de consentimento para uso de biometria facial</h1>
-      <p><strong>Versão ${cfg.versao_termo}</strong> · Controlador: ${cfg.empresa}${cfg.unidade ? " · " + cfg.unidade : ""}</p>
-      <p>Colaborador(a) (nome completo): ________________________________________________</p>
-      <h2>1. Finalidade</h2><p>Usar a imagem do meu rosto <strong>somente</strong> para confirmar minha presença em <strong>eventos internos</strong> (confraternizações, entregas de brindes e kits, treinamentos), no lugar de listas de assinatura e tickets de papel.</p>
-      <h2>2. Dados tratados</h2><p>Nome completo e um <strong>código numérico gerado a partir do rosto</strong>. As imagens capturadas no cadastro são descartadas na hora; <strong>nenhuma foto é armazenada</strong>. Também são registradas data e hora das presenças.</p>
-      <h2>3. Proteção</h2><p>O código biométrico fica <strong>criptografado</strong>, apenas no aparelho usado no evento e nas cópias de segurança da empresa, sem envio para a internet nem para terceiros.</p>
-      <h2>4. Participação voluntária</h2><p>O cadastro facial é <strong>opcional</strong>. Se eu não quiser, ou mudar de ideia, participo normalmente pelo <strong>registro manual feito pela organização</strong>, sem nenhum prejuízo.</p>
-      <h2>5. Prazo</h2><p>O código biométrico é mantido enquanto eu tiver vínculo e não revogar este consentimento, e é <strong>apagado</strong> no desligamento ou a meu pedido. O registro de presença pode ser mantido como comprovante.</p>
-      <h2>6. Direitos (LGPD, art. 18)</h2><p>Posso pedir acesso, correção ou eliminação dos meus dados e <strong>revogar este consentimento a qualquer momento</strong> (art. 8º, §5º), pelo RH ou pelo Encarregado de Dados.</p>
-      <h2>7. Declaração</h2><p>Li e entendi este termo e <strong>consinto, de forma livre, informada e específica</strong>, com o tratamento do meu dado biométrico facial para a finalidade do item 1.</p>
-      <p class="assinaturas">Local e data: __________________, ____/____/______<br><br>Assinatura do(a) colaborador(a): ______________________________<br><br>Responsável pela coleta: ______________________________</p>
-    </article>`, "mais");
-  const imp = $('[data-acao="imprimir"]');
-  if (imp) imp.addEventListener("click", () => window.print());
-}
-
-async function telaSobre() {
-  pagina(html`
-    <p class="migalha"><a href="#/mais">← Mais</a></p>
-    <h1>Segurança e LGPD</h1>
-    <section class="bloco"><h2>Onde ficam os dados</h2><p>Só neste aparelho, no armazenamento do navegador. O site é apenas o “programa”: nenhum dado é enviado para a internet, nem para o servidor onde o site está publicado. Depois de aberto a primeira vez, funciona até sem internet.</p></section>
-    <section class="bloco"><h2>Como são protegidos</h2><ul class="passos">
-      <li><strong>Nenhuma foto é guardada.</strong> Do rosto, só fica um código de 128 números.</li>
-      <li>Esse código é <strong>criptografado (AES-256-GCM)</strong> com uma chave que só abre com a senha do administrador (PBKDF2 com 310 mil repetições, para dificultar quem tentar adivinhar).</li>
-      <li>Senha errada várias vezes = espera cada vez maior.</li>
-      <li><strong>Prova de vida:</strong> o totem pede para girar o rosto para um lado sorteado e confere de novo a pessoa no final. Isso barra foto impressa e foto na tela do celular.</li>
-      <li>O painel bloqueia sozinho após alguns minutos sem uso; sair do totem exige a senha.</li>
-      <li>O backup é um arquivo criptografado que só abre com a senha.</li>
-      <li>Tudo fica registrado na <a href="#/auditoria">auditoria</a>.</li></ul></section>
-    <section class="bloco"><h2>LGPD</h2><p>Biometria é <strong>dado pessoal sensível</strong> (art. 5º, II). O sistema exige o registro do <a href="#/termo">consentimento</a> (art. 11, I), permite revogar e apagar na hora (art. 8º, §5º; art. 18) e apaga a biometria de quem é desligado. Como existe relação de emprego, o registro manual pela organização garante uma alternativa <strong>sem prejuízo</strong> para quem não quiser o facial. Antes de usar, valide com o Jurídico/DPO.</p></section>
-    <section class="bloco"><h2>Limitações</h2><p>A prova de vida não é certificada: um vídeo da pessoa girando o rosto poderia enganar. Para eventos internos o risco é baixo; para controle de acesso físico (catraca, área restrita), use equipamento próprio. Quem tiver o aparelho desbloqueado e a senha tem acesso aos dados, então use um aparelho só para isso, com bloqueio de tela.</p></section>`, "mais");
 }
 
 // ================================================================ totem
@@ -784,8 +734,6 @@ const ROTAS = [
   [/^#\/backup$/, telaBackup],
   [/^#\/ajustes$/, telaAjustes],
   [/^#\/auditoria$/, telaAuditoria],
-  [/^#\/termo$/, telaTermo],
-  [/^#\/sobre$/, telaSobre],
   [/^#\/totem$/, telaTotem],
 ];
 
