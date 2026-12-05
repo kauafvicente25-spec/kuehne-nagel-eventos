@@ -1,0 +1,97 @@
+# Gera o app Android (APK) automaticamente a cada mudança no site e publica em "Releases".
+# Link fixo para baixar a versão mais nova:
+#   https://github.com/<usuario>/<repositorio>/releases/latest/download/acesso-facial.apk
+name: Gerar APK Android
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["**.md"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: apk
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Conferir a senha do certificado (secret)
+        env:
+          SENHA: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$SENHA" ]; then
+            echo "::error::Falta o secret ANDROID_KEYSTORE_PASSWORD (Settings > Secrets and variables > Actions)."
+            exit 1
+          fi
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Copiar o site para dentro do app
+        run: |
+          mkdir -p app-android/www
+          cp -r index.html manifest.webmanifest sw.js css js vendor modelos icones app-android/www/
+
+      - name: Criar o projeto Android (Capacitor)
+        working-directory: app-android
+        run: |
+          npm install --no-audit --no-fund
+          npx cap add android
+          npx capacitor-assets generate --android --iconBackgroundColor '#0b1f3a' --splashBackgroundColor '#061428' || echo "Ícones padrão mantidos"
+          npx cap sync android
+
+      - name: Permissões, tela sempre acesa e número da versão
+        working-directory: app-android/android
+        run: |
+          MANIFEST=app/src/main/AndroidManifest.xml
+          sed -i 's#</manifest>#    <uses-permission android:name="android.permission.CAMERA" />\n    <uses-feature android:name="android.hardware.camera" android:required="false" />\n</manifest>#' "$MANIFEST"
+          cp ../MainActivity.java app/src/main/java/com/kauafelicio/acessofacial/MainActivity.java
+          sed -i "s/versionCode [0-9]*/versionCode ${{ github.run_number }}/; s/versionName \"[^\"]*\"/versionName \"1.${{ github.run_number }}\"/" app/build.gradle
+          grep -n "CAMERA\|versionCode\|versionName" "$MANIFEST" app/build.gradle
+
+      - name: Compilar
+        working-directory: app-android/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon --stacktrace
+
+      - name: Assinar o APK
+        env:
+          SENHA: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          ENTRADA=app-android/android/app/build/outputs/apk/release/app-release-unsigned.apk
+          "$BT/zipalign" -f -p 4 "$ENTRADA" alinhado.apk
+          "$BT/apksigner" sign --ks app-android/acesso-facial.keystore --ks-key-alias acessofacial \
+            --ks-pass env:SENHA --key-pass env:SENHA --out acesso-facial.apk alinhado.apk
+          "$BT/apksigner" verify --print-certs acesso-facial.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: acesso-facial-apk
+          path: acesso-facial.apk
+
+      - name: Publicar em Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.${{ github.run_number }}
+          name: Acesso Facial 1.${{ github.run_number }}
+          body: |
+            App Android do Acesso Facial (gerado automaticamente a partir do commit ${{ github.sha }}).
+            No celular: baixe **acesso-facial.apk**, abra o arquivo e permita "instalar apps desta fonte".
+          files: acesso-facial.apk
+          make_latest: true

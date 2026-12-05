@@ -22,6 +22,9 @@ export function html(partes, ...valores) {
 }
 
 export const $ = (sel, raiz = document) => raiz.querySelector(sel);
+
+/** true quando roda dentro do app Android (Capacitor), e não no navegador. */
+export const nativo = () => !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 export const $$ = (sel, raiz = document) => Array.from(raiz.querySelectorAll(sel));
 
 // ---------------------------------------------------------------- datas
@@ -89,8 +92,28 @@ export function dialogo({ titulo, texto = "", campo = null, ok = "Confirmar", ca
 }
 
 // ---------------------------------------------------------------- arquivos
+function blobParaBase64(blob) {
+  return new Promise((ok, erro) => {
+    const r = new FileReader();
+    r.onload = () => ok(String(r.result).split(",")[1] || "");
+    r.onerror = () => erro(r.error);
+    r.readAsDataURL(blob);
+  });
+}
+
 export async function entregarArquivo(nome, conteudo, mime) {
   const blob = conteudo instanceof Blob ? conteudo : new Blob([conteudo], { type: mime });
+  // Dentro do app Android: salva o arquivo e abre o "Compartilhar" (WhatsApp, e-mail, Drive...)
+  const P = window.Capacitor && window.Capacitor.Plugins;
+  if (nativo() && P && P.Filesystem && P.Share) {
+    try {
+      const salvo = await P.Filesystem.writeFile({ path: nome, data: await blobParaBase64(blob), directory: "CACHE" });
+      await P.Share.share({ title: nome, dialogTitle: "Salvar ou enviar arquivo", url: salvo.uri });
+    } catch (e) {
+      if (!/cancel/i.test(String(e && (e.message || e)))) aviso("Não foi possível compartilhar o arquivo: " + (e.message || e), "erro", 6000);
+    }
+    return;
+  }
   // No celular, oferece "Compartilhar" (WhatsApp, e-mail, Drive...); senão, baixa.
   try {
     const arquivo = new File([blob], nome, { type: mime });

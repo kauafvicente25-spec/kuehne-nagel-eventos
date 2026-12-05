@@ -5,7 +5,7 @@ import * as F from "./facial.js";
 import { iniciarTotem } from "./totem.js";
 import {
   $, $$, html, cru, esc, aviso, dialogo, agora, hoje, fmtDataHora, hora, nomeCurto,
-  RE_MATRICULA, entregarArquivo, lerArquivo, lerCSV, dormir,
+  RE_MATRICULA, entregarArquivo, lerArquivo, lerCSV, dormir, nativo,
 } from "./util.js";
 
 const app = $("#app");
@@ -133,7 +133,7 @@ async function telaInicio() {
   const pessoas = (await D.listarColaboradores()).filter((c) => c.ativo);
   const comBio = pessoas.filter((c) => c.bio).length;
   const pres = ev ? await D.presencas(ev.id) : [];
-  const persistente = navigator.storage && navigator.storage.persisted ? await navigator.storage.persisted() : false;
+  const persistente = nativo() || (navigator.storage && navigator.storage.persisted ? await navigator.storage.persisted() : false);
   const ultimoBackup = await A.getMeta("ultimo_backup");
   pagina(html`
     <h1>${cfg.empresa}</h1>
@@ -610,7 +610,7 @@ async function telaBackup() {
       <p>Abra este site no outro aparelho, escolha “Restaurar backup” e use a <strong>senha de quando o backup foi feito</strong>. <strong>Isso substitui tudo</strong> o que estiver no aparelho.</p>
       <label class="botao">📂 Restaurar backup… <input type="file" id="arquivo" accept=".afbak,application/json" hidden></label>
     </section>
-    <section class="bloco">
+    <section class="bloco" ${cru(nativo() ? "hidden" : "")}>
       <h2>Armazenamento do navegador</h2>
       <p>${persistente ? selo("protegido", "verde") : selo("pode ser limpo", "cinza")} ${uso}</p>
       <p class="nota">Os dados ficam no navegador deste aparelho. <strong>Não limpe os dados do site</strong> nem use aba anônima. Se aparecer “pode ser limpo”, toque abaixo (alguns navegadores só protegem depois de instalar o app na tela inicial).</p>
@@ -718,7 +718,7 @@ async function telaTermo() {
   pagina(html`
     <div class="nao-imprimir"><p class="migalha"><a href="#/mais">← Mais</a></p>
     <p class="alerta alerta-aviso">Modelo: peça para o Jurídico/DPO da empresa revisar antes de usar.</p>
-    <button class="botao primario" data-acao="imprimir">🖨 Imprimir termo</button></div>
+    ${nativo() ? html`<p class="nota">Para imprimir, abra o site no computador e vá em Mais → Termo de consentimento.</p>` : html`<button class="botao primario" data-acao="imprimir">🖨 Imprimir termo</button>`}</div>
     <article class="termo">
       <h1>Termo de consentimento para uso de biometria facial</h1>
       <p><strong>Versão ${cfg.versao_termo}</strong> · Controlador: ${cfg.empresa}${cfg.unidade ? " · " + cfg.unidade : ""}</p>
@@ -732,7 +732,8 @@ async function telaTermo() {
       <h2>7. Declaração</h2><p>Li e entendi este termo e <strong>consinto, de forma livre, informada e específica</strong>, com o tratamento do meu dado biométrico facial para a finalidade do item 1.</p>
       <p class="assinaturas">Local e data: __________________, ____/____/______<br><br>Assinatura do(a) colaborador(a): ______________________________<br><br>Responsável pela coleta: ______________________________</p>
     </article>`, "mais");
-  $('[data-acao="imprimir"]').addEventListener("click", () => window.print());
+  const imp = $('[data-acao="imprimir"]');
+  if (imp) imp.addEventListener("click", () => window.print());
 }
 
 async function telaSobre() {
@@ -833,7 +834,8 @@ setInterval(async () => {
 window.addEventListener("hashchange", render);
 
 // Funciona offline: registra o service worker (cache do app e dos modelos)
-if ("serviceWorker" in navigator && location.protocol !== "file:") {
+// (no app Android os arquivos já vêm dentro do APK, então não precisa)
+if ("serviceWorker" in navigator && location.protocol !== "file:" && !nativo()) {
   navigator.serviceWorker.register("./sw.js").catch((e) => console.warn("Service worker:", e));
 }
 

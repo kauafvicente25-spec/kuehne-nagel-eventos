@@ -1,6 +1,6 @@
 // Service worker: guarda o app e os modelos no aparelho para funcionar sem internet.
 // Ao publicar uma versão nova, aumente o número abaixo.
-const VERSAO = "acesso-facial-v3";
+const VERSAO = "acesso-facial-v4";
 const ARQUIVOS = [
   "./",
   "./index.html",

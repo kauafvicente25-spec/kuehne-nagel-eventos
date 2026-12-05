@@ -1,0 +1,16 @@
+{
+  "name": "acesso-facial-android",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Empacota o site Acesso Facial como app Android (Capacitor). Gerado pelo GitHub Actions.",
+  "dependencies": {
+    "@capacitor/android": "7.6.11",
+    "@capacitor/core": "7.6.11",
+    "@capacitor/filesystem": "7.1.9",
+    "@capacitor/share": "7.0.4"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "3.0.5",
+    "@capacitor/cli": "7.6.11"
+  }
+}

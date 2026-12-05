@@ -8,6 +8,17 @@ O site é só o “programa”. O **reconhecimento roda dentro do próprio celul
 
 ---
 
+## 0. App Android (APK)
+
+Toda vez que o código muda, o GitHub gera o app Android sozinho (aba **Actions**) e publica em **Releases**.
+
+- **Baixar a versão mais nova:** `https://github.com/kauafvicente25-spec/kuehne-nagel-eventos/releases/latest/download/acesso-facial.apk`
+- **Instalar:** abra o arquivo no celular e permita “instalar apps desta fonte” (o app não está na Play Store).
+- **Atualizar:** baixe e instale o APK novo **por cima**. Os dados continuam, porque todas as versões são assinadas com o mesmo certificado.
+- O certificado (`app-android/acesso-facial.keystore`) é protegido por senha, guardada no secret **ANDROID_KEYSTORE_PASSWORD** do repositório. **Não perca essa senha**: sem ela, não dá para gerar atualizações que instalem por cima.
+
+O mesmo app continua funcionando também pelo navegador (GitHub Pages), conforme abaixo.
+
 ## 1. Publicar o site (grátis, uma vez só): GitHub Pages
 
 Você precisa de uma conta no GitHub (grátis). Ela ainda vira portfólio para a sua carreira.
