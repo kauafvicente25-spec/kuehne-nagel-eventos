@@ -5,6 +5,11 @@ import * as A from "./armazenamento.js";
 import { $, html, hora, nomeCurto, dialogo, aviso } from "./util.js";
 
 // ================================================================ máquina de estados
+// UMA PESSOA POR VEZ: depois de atender alguém (liberado ou bloqueado), o totem não conta essa
+// mesma pessoa de novo enquanto ela não sair da frente da câmera por SAIDA_MS seguidos.
+// Se outra pessoa aparecer, ela é atendida na hora.
+export const SAIDA_MS = 2000;
+
 // busca -> (mesma pessoa em 2 quadros) -> desafio "gire o rosto" -> "olhe para a câmera"
 //       -> (de frente E mesma pessoa) -> liberado
 export class Controlador {
@@ -13,7 +18,8 @@ export class Controlador {
     this.s = this.novo();
   }
   novo() {
-    return { candidato: null, contagem: 0, desconhecido: 0, desafio: null, falhas: 0, bloqueadoAte: 0 };
+    return { candidato: null, contagem: 0, desconhecido: 0, desafio: null, falhas: 0, bloqueadoAte: 0,
+      atendido: null, semRostoDesde: null };
   }
   zerar() { Object.assign(this.s, { candidato: null, contagem: 0, desconhecido: 0, desafio: null }); }
 
@@ -24,6 +30,11 @@ export class Controlador {
     if (s.bloqueadoAte > Date.now()) return { estado: "bloqueado", segundos: Math.ceil((s.bloqueadoAte - Date.now()) / 1000) };
 
     if (!rostos.length) {
+      // Conta quanto tempo a câmera ficou sem ninguém (só libera a pessoa atendida depois de SAIDA_MS)
+      if (s.atendido) {
+        if (!s.semRostoDesde) s.semRostoDesde = Date.now();
+        else if (Date.now() - s.semRostoDesde >= SAIDA_MS) { s.atendido = null; s.semRostoDesde = null; }
+      }
       if (s.desafio) {
         s.desafio.ausente += 1;
         return s.desafio.ausente > 8 ? this.falha("rosto_perdido") : this.respostaDesafio();
@@ -31,6 +42,7 @@ export class Controlador {
       this.zerar();
       return { estado: "sem_rosto" };
     }
+    s.semRostoDesde = null;
     const rosto = rostos[0];
     if (rostos.length > 1 && rostos[1].area > 0.45 * rosto.area) {
       if (s.desafio) return this.falha("varias_pessoas");
@@ -49,6 +61,14 @@ export class Controlador {
       return { estado: s.desconhecido >= 4 ? "nao_reconhecido" : "analisando" };
     }
     s.desconhecido = 0;
+    if (s.atendido) {
+      if (r.id === s.atendido.id) {
+        // Mesma pessoa que acabou de ser atendida e ainda não saiu: não conta de novo
+        s.candidato = null; s.contagem = 0;
+        return { estado: "proximo", nome: s.atendido.nome, liberado: s.atendido.liberado };
+      }
+      s.atendido = null; // chegou outra pessoa
+    }
     if (s.candidato === r.id) s.contagem += 1; else { s.candidato = r.id; s.contagem = 1; }
     if (s.contagem < 2) return { estado: "analisando" };
 
@@ -113,8 +133,14 @@ export class Controlador {
     return { estado: "falha_desafio", motivo };
   }
 
+  marcarAtendido(colab, liberado) {
+    this.s.atendido = { id: colab.id, nome: nomeCurto(colab.nome), liberado };
+    this.s.semRostoDesde = null;
+  }
+
   async bloquearRetirada(colab, v, fns) {
     this.zerar();
+    this.marcarAtendido(colab, false);
     await fns.bloqueio(colab, v);
     return respostaBloqueio(colab, v);
   }
@@ -123,6 +149,7 @@ export class Controlador {
     const r = await fns.registrar(colab, Math.round(distancia * 1000) / 1000);
     this.zerar();
     this.s.falhas = 0;
+    this.marcarAtendido(colab, r.ok);
     if (!r.ok) return respostaBloqueio(colab, r);
     return { estado: "liberado", nome: nomeCurto(colab.nome), hora: hora(r.em), numero: r.numero, limite: r.limite };
   }
@@ -230,6 +257,10 @@ export async function iniciarTotem(raiz, aoSair) {
       case "ajuste": status("ajuste", d.mensagem, ""); return 80;
       case "analisando": status("analisando", "Reconhecendo…", "Fique parado(a) um instante."); return 0;
       case "varias_pessoas": status("ajuste", "Uma pessoa por vez", "Peça para quem está atrás aguardar."); return 200;
+      case "proximo":
+        status("concluido", d.liberado ? `✔ ${d.nome}, retirada registrada` : `${d.nome}, atendimento encerrado`,
+          "Próximo, por favor! Saia da frente da câmera.", { semAlternativa: true });
+        return 250;
       case "nao_reconhecido": status("alerta", "Não reconhecemos você", "Procure a organização do evento."); return 250;
       case "desafio":
         if (d.fase === "girar") {

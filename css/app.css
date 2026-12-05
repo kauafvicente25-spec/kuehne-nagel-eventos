@@ -178,6 +178,8 @@ body.modo-totem { background: var(--fundo-totem); overflow: hidden; }
 .totem .moldura { border-style: solid; border-color: rgba(255, 255, 255, .55); box-shadow: 0 0 0 2000px rgba(3, 10, 22, .45); transition: border-color .25s; }
 .totem[data-estado="analisando"] .moldura, .totem[data-estado="desafio"] .moldura { border-color: var(--ciano); }
 .totem[data-estado="alerta"] .moldura { border-color: #f59e0b; }
+.totem[data-estado="concluido"] .moldura { border-color: #22c55e; }
+.totem[data-estado="concluido"] .totem-status h1 { color: #4ade80; }
 .totem[data-estado="ajuste"] .moldura { border-color: #ffd27a; }
 .seta { position: absolute; top: 50%; transform: translateY(-50%); width: 90px; height: 90px; display: grid; place-items: center; }
 .seta span { width: 0; height: 0; border-top: 34px solid transparent; border-bottom: 34px solid transparent; filter: drop-shadow(0 4px 12px rgba(0, 0, 0, .5)); }
