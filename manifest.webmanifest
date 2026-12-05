@@ -1,6 +1,6 @@
 {
-  "name": "Acesso Facial - check-in de eventos",
-  "short_name": "Acesso Facial",
+  "name": "Eventos KN",
+  "short_name": "Eventos KN",
   "description": "Check-in por reconhecimento facial, sem papel e sem servidor.",
   "lang": "pt-BR",
   "start_url": "./",

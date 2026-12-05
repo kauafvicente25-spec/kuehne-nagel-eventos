@@ -1,6 +1,6 @@
 # Gera o app Android (APK) automaticamente a cada mudança no site e publica em "Releases".
 # Link fixo para baixar a versão mais nova:
-#   https://github.com/<usuario>/<repositorio>/releases/latest/download/acesso-facial.apk
+#   https://github.com/<usuario>/<repositorio>/releases/latest/download/eventos-kn.apk
 name: Gerar APK Android
 
 on:
@@ -77,21 +77,21 @@ jobs:
           ENTRADA=app-android/android/app/build/outputs/apk/release/app-release-unsigned.apk
           "$BT/zipalign" -f -p 4 "$ENTRADA" alinhado.apk
           "$BT/apksigner" sign --ks app-android/acesso-facial.keystore --ks-key-alias acessofacial \
-            --ks-pass env:SENHA --key-pass env:SENHA --out acesso-facial.apk alinhado.apk
-          "$BT/apksigner" verify --print-certs acesso-facial.apk
+            --ks-pass env:SENHA --key-pass env:SENHA --out eventos-kn.apk alinhado.apk
+          "$BT/apksigner" verify --print-certs eventos-kn.apk
 
       - uses: actions/upload-artifact@v4
         with:
           name: acesso-facial-apk
-          path: acesso-facial.apk
+          path: eventos-kn.apk
 
       - name: Publicar em Releases
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.${{ github.run_number }}
-          name: Acesso Facial 1.${{ github.run_number }}
+          name: Eventos KN 1.${{ github.run_number }}
           body: |
-            App Android do Acesso Facial (gerado automaticamente a partir do commit ${{ github.sha }}).
-            No celular: baixe **acesso-facial.apk**, abra o arquivo e permita "instalar apps desta fonte".
-          files: acesso-facial.apk
+            App Android do Eventos KN (gerado automaticamente a partir do commit ${{ github.sha }}).
+            No celular: baixe **eventos-kn.apk**, abra o arquivo e permita "instalar apps desta fonte".
+          files: eventos-kn.apk
           make_latest: true

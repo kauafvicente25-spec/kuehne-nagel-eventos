@@ -1,4 +1,4 @@
-# Acesso Facial: retirada de brindes por reconhecimento facial
+# Eventos KN: retirada de brindes por reconhecimento facial
 
 App para celular/tablet. Cada colaborador **cadastra o rosto uma vez**. Em cada evento, ele **“bate o facial” para retirar o brinde**, e você define **quantas vezes cada pessoa pode retirar** (1, 2, 3…). Passou do limite, **o totem bloqueia**.
 
@@ -12,7 +12,7 @@ O site é só o “programa”. O **reconhecimento roda dentro do próprio celul
 
 Toda vez que o código muda, o GitHub gera o app Android sozinho (aba **Actions**) e publica em **Releases**.
 
-- **Baixar a versão mais nova:** `https://github.com/kauafvicente25-spec/kuehne-nagel-eventos/releases/latest/download/acesso-facial.apk`
+- **Baixar a versão mais nova:** `https://github.com/kauafvicente25-spec/kuehne-nagel-eventos/releases/latest/download/eventos-kn.apk`
 - **Instalar:** abra o arquivo no celular e permita “instalar apps desta fonte” (o app não está na Play Store).
 - **Atualizar:** baixe e instale o APK novo **por cima**. Os dados continuam, porque todas as versões são assinadas com o mesmo certificado.
 - O certificado (`app-android/acesso-facial.keystore`) é protegido por senha, guardada no secret **ANDROID_KEYSTORE_PASSWORD** do repositório. **Não perca essa senha**: sem ela, não dá para gerar atualizações que instalem por cima.
@@ -40,15 +40,16 @@ Pronto: esse é o link do sistema, já com **HTTPS de verdade** (o navegador lib
 
 1. Abra o link no **Chrome** (Android) ou **Safari** (iPhone/iPad).
 2. **Instale como app:** Chrome → menu ⋮ → **Instalar app** / *Adicionar à tela inicial*; Safari → Compartilhar → **Adicionar à Tela de Início**. Assim ele abre em tela cheia e o navegador protege melhor os dados.
-3. Na primeira tela, defina o **nome da empresa**, o **nome do aparelho** e a **senha do administrador**.
-   ⚠️ **Anote a senha.** Ela protege a biometria; se for esquecida, não tem como recuperar.
+3. Na primeira tela, confirme o **nome da empresa** e dê um **nome ao aparelho** → **Começar**.
+   A **senha de administrador** já vem definida: **`Kn_eventos!`**. Ela é pedida para entrar no painel e para sair do totem, e pode ser trocada em *Mais → Ajustes → Trocar senha*.
+   ⚠️ Como este repositório é público, essa senha padrão fica visível no código. Se o aparelho ficar em lugar de acesso livre, troque a senha nele.
 4. Em **Mais → Backup**, toque em **Proteger dados**.
 
 ## 3. Usar
 
 | Quando | O que fazer |
 |---|---|
-| Antes | **Pessoas → + Novo** (ou importe uma planilha CSV `matricula;nome;setor`) |
+| Antes | **Pessoas → + Cadastrar**: só o **nome completo** (ou importe uma planilha CSV com um nome por linha) |
 | Antes | Imprima o **termo** (Mais → Termo de consentimento), colete a assinatura e faça o **cadastro facial** (a câmera tira 6 fotos em 3 segundos; nenhuma é guardada) |
 | Antes | **Mais → Backup → Salvar backup**, e guarde o arquivo no Drive/OneDrive da empresa |
 | Antes | **Eventos → + Novo evento**: nome, brinde, **quantas vezes cada pessoa pode pegar** e o tempo mínimo entre retiradas |
@@ -68,7 +69,7 @@ Pronto: esse é o link do sistema, já com **HTTPS de verdade** (o navegador lib
 
 Quem não tem cadastro facial (ou não quis cadastrar) retira com a organização, pelo **registro manual** no painel do evento. Ele segue **o mesmo limite**, e o motivo fica na auditoria.
 
-**Cadastro de todo mundo rápido:** em *Pessoas → + Cadastrar*, deixe marcado “Depois de salvar, já abrir o cadastro do próximo”. Digite matrícula e nome, toque em **Capturar** (3 segundos) e o formulário já volta limpo para o próximo colaborador. O topo mostra quantos já têm facial.
+**Cadastro de todo mundo rápido:** em *Pessoas → + Cadastrar*, deixe marcado “Depois de salvar, já abrir o cadastro do próximo”. Digite o nome completo, toque em **Capturar** (3 segundos) e o formulário já volta limpo para o próximo colaborador. O topo mostra quantos já têm facial.
 
 ### Mais de um totem
 Cada aparelho tem os próprios dados. Para usar 2 ou mais aparelhos com os mesmos cadastros:

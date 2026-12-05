@@ -1,14 +1,16 @@
-// Painel do Acesso Facial (aplicativo de página única, 100% no aparelho).
+// Painel do Eventos KN (aplicativo de página única, 100% no aparelho).
 import * as A from "./armazenamento.js";
 import * as D from "./dados.js";
 import * as F from "./facial.js";
 import { iniciarTotem } from "./totem.js";
 import {
   $, $$, html, cru, esc, aviso, dialogo, agora, hoje, fmtDataHora, hora, nomeCurto,
-  RE_MATRICULA, entregarArquivo, lerArquivo, lerCSV, dormir, nativo,
+  entregarArquivo, lerArquivo, lerCSV, dormir, nativo,
 } from "./util.js";
 
 const app = $("#app");
+// Senha de administrador definida pela equipe (pode ser trocada em Mais → Ajustes).
+const SENHA_PADRAO = "Kn_eventos!";
 let limpezas = [];
 let ultimoUso = Date.now();
 let modeloStatus = "";
@@ -26,7 +28,7 @@ function moldura(conteudo, ativo) {
   const abas = [["#/", "Início", "inicio"], ["#/eventos", "Eventos", "eventos"], ["#/pessoas", "Pessoas", "pessoas"], ["#/mais", "Mais", "mais"]];
   return html`
     <header class="barra-topo">
-      <div class="marca"><span class="marca-icone" aria-hidden="true"></span><strong>Acesso Facial</strong></div>
+      <div class="marca"><span class="marca-icone" aria-hidden="true"></span><strong>Eventos KN</strong></div>
       <span class="status-modelo" id="status-modelo">${modeloStatus === "pronto" ? "" : modeloStatus}</span>
       <button class="botao pequeno" data-acao="bloquear" title="Bloquear">🔒 Bloquear</button>
     </header>
@@ -46,17 +48,13 @@ const corStatus = { aberto: "verde", rascunho: "cinza", encerrado: "azul" };
 async function telaConfigurar() {
   app.innerHTML = String(html`
     <main class="cartao-central">
-      <div class="marca grande"><span class="marca-icone" aria-hidden="true"></span><div><strong>Acesso Facial</strong><small>Check-in de eventos sem papel</small></div></div>
+      <div class="marca grande"><span class="marca-icone" aria-hidden="true"></span><div><strong>Eventos KN</strong><small>Retirada de brindes por reconhecimento facial</small></div></div>
       <h1>Configurar este aparelho</h1>
-      <p class="nota">Tudo fica guardado <strong>só neste aparelho</strong>, e a biometria fica criptografada com a sua senha. Sem a senha, ninguém consegue ler os dados.</p>
+      <p class="nota">Tudo fica guardado <strong>só neste aparelho</strong>, e a biometria fica criptografada. Para entrar no painel e sair do totem, use a senha de administrador da equipe.</p>
       <form id="f" class="formulario">
         <label>Nome da empresa <input name="empresa" value="Kuehne+Nagel" required maxlength="60"></label>
         <label>Nome deste aparelho <input name="aparelho" value="Totem 1" required maxlength="40"></label>
-        <label>Senha do administrador (mín. 10 caracteres)
-          <input name="senha" type="password" minlength="10" required autocomplete="new-password"></label>
-        <label>Confirmar senha <input name="confirmar" type="password" minlength="10" required autocomplete="new-password"></label>
-        <p class="alerta alerta-aviso">Anote a senha num lugar seguro. <strong>Se ela for esquecida, não há como recuperar</strong> os cadastros faciais (só refazendo).</p>
-        <button class="botao primario largo">Criar e começar</button>
+        <button class="botao primario largo">Começar</button>
       </form>
       <hr>
       <p class="nota">Já usa o sistema em outro aparelho? Copie tudo de lá com o arquivo de backup:</p>
@@ -83,11 +81,8 @@ async function telaConfigurar() {
   $("#f").addEventListener("submit", async (e) => {
     e.preventDefault();
     const f = e.target;
-    const senha = f.senha.value;
-    if (senha !== f.confirmar.value) return aviso("As senhas não conferem.", "erro");
-    if (/^\d+$/.test(senha) || /^[A-Za-zÀ-ú]+$/.test(senha)) return aviso("Use letras e números (ou símbolos) na senha.", "erro");
     f.querySelector("button").disabled = true;
-    await A.criarCofre(senha);
+    await A.criarCofre(SENHA_PADRAO);
     await D.salvarConfig({ empresa: f.empresa.value.trim(), aparelho: f.aparelho.value.trim() });
     await A.auditar("configuracao_inicial", f.aparelho.value.trim());
     A.pedirPersistencia();
@@ -101,7 +96,7 @@ async function telaDesbloquear() {
   const cfg = await D.config();
   app.innerHTML = String(html`
     <main class="cartao-central">
-      <div class="marca grande"><span class="marca-icone" aria-hidden="true"></span><div><strong>Acesso Facial</strong><small>${cfg.empresa} · ${cfg.aparelho}</small></div></div>
+      <div class="marca grande"><span class="marca-icone" aria-hidden="true"></span><div><strong>Eventos KN</strong><small>${cfg.empresa} · ${cfg.aparelho}</small></div></div>
       <h1>Desbloquear</h1>
       <form id="f" class="formulario">
         <label>Senha do administrador <input name="senha" type="password" required autocomplete="current-password" autofocus></label>
@@ -220,7 +215,9 @@ async function telaEventos() {
 async function telaEvento(id) {
   const ev = await D.evento(id);
   if (!ev) return ir("#/eventos");
-  const ativos = (await D.listarColaboradores()).filter((c) => c.ativo).length;
+  const listaAtivos = (await D.listarColaboradores()).filter((c) => c.ativo);
+  const ativos = listaAtivos.length;
+  const nomesAtivos = listaAtivos.map((c) => c.nome);
   pagina(html`
     <p class="migalha"><a href="#/eventos">← Eventos</a></p>
     <h1>${ev.nome}</h1>
@@ -246,15 +243,16 @@ async function telaEvento(id) {
     <details class="bloco">
       <summary class="botao">Registrar retirada manualmente</summary>
       <form id="manual" class="formulario">
-        <label>Matrícula <input name="matricula" required maxlength="30" autocomplete="off"></label>
-        <label>Motivo (obrigatório, fica na auditoria) <input name="motivo" required maxlength="200" placeholder="ex.: não reconhecido, conferido pelo RG"></label>
+        <label>Nome do colaborador <input name="nome" required maxlength="120" autocomplete="off" list="lista-nomes" placeholder="comece a digitar…"></label>
+        <datalist id="lista-nomes">${nomesAtivos.map((n) => html`<option value="${n}"></option>`)}</datalist>
+        <label>Motivo (obrigatório, fica na auditoria) <input name="motivo" required maxlength="200" placeholder="ex.: não reconhecido, conferido pelo crachá da empresa"></label>
         <label class="check"><input type="checkbox" name="excecao"><span><strong>Exceção:</strong> liberar mesmo que a pessoa já tenha atingido o limite.</span></label>
         <button class="botao primario">Registrar</button>
       </form>
     </details>` : ""}
     <section class="bloco">
       <div class="cabecalho-bloco"><h2>Retiradas por pessoa</h2><small class="nota" id="atualizado"></small></div>
-      <input id="busca" type="search" placeholder="Buscar nome ou matrícula" aria-label="Buscar" class="busca-evento">
+      <input id="busca" type="search" placeholder="Buscar nome" aria-label="Buscar" class="busca-evento">
       <ul class="lista compacta" id="lista"></ul>
     </section>
     <section class="bloco">
@@ -284,8 +282,8 @@ async function telaEvento(id) {
   const fm = $("#manual");
   if (fm) fm.addEventListener("submit", async (e) => {
     e.preventDefault();
-    const colab = await D.porMatricula(fm.matricula.value.trim());
-    if (!colab || !colab.ativo) return aviso("Matrícula não encontrada entre os colaboradores ativos.", "erro");
+    const colab = await D.porNome(fm.nome.value);
+    if (!colab || !colab.ativo) return aviso("Nome não encontrado entre os colaboradores ativos. Escolha um nome da lista.", "erro");
     const r = await D.registrarRetirada(await D.evento(id), colab, "manual",
       { observacao: fm.motivo.value.trim(), excecao: fm.excecao.checked });
     if (r.ok) aviso(`Retirada ${r.numero} de ${r.limite} registrada para ${colab.nome}.`);
@@ -312,23 +310,22 @@ async function telaEvento(id) {
     set("completas", grupos.filter((g) => g.itens.length >= evAtual.limite).length);
     set("bloqueios", blq.length);
     const q = ($("#busca") || { value: "" }).value.trim().toLowerCase();
-    const filtrados = grupos.filter((g) => !q || `${g.nome} ${g.matricula}`.toLowerCase().includes(q));
+    const filtrados = grupos.filter((g) => !q || g.nome.toLowerCase().includes(q));
     const assinatura = JSON.stringify([q, lista.map((p) => p.id), blq.length, evAtual.limite]);
     if (assinatura !== ultimo) {
       ultimo = assinatura;
       $("#lista").innerHTML = filtrados.length ? String(html`${filtrados.map((g) => {
         const cheio = g.itens.length >= evAtual.limite;
         return html`<li class="${cheio ? "linha-cheia" : ""}">
-          <span><strong>${g.nome}</strong><small>${g.matricula} · ${g.itens.map((p) => `${hora(p.registrado_em)} (${p.metodo}${p.excecao ? ", exceção" : ""})`).join(" · ")}</small></span>
+          <span><strong>${g.nome}</strong><small>${g.itens.map((p) => `${hora(p.registrado_em)} (${p.metodo}${p.excecao ? ", exceção" : ""})`).join(" · ")}</small></span>
           <span class="lado"><span class="contador ${cheio ? "cheio" : ""}">${g.itens.length}/${evAtual.limite}</span>
           <button class="botao pequeno perigo" data-estornar="${g.itens[g.itens.length - 1].id}" aria-label="Estornar última retirada de ${g.nome}" title="Estornar última retirada">↺</button></span></li>`;
       })}`) : '<li class="vazio">Ninguém retirou ainda.</li>';
       $("#bloqueios").innerHTML = blq.length ? String(html`${blq.slice(0, 50).map((b) => {
         const nome = (b.detalhe.match(/nome=(.*?) motivo=/) || [])[1] || "";
-        const mat = (b.detalhe.match(/matricula=(\S+)/) || [])[1] || "";
         const mot = (b.detalhe.match(/motivo=(\S+)/) || [])[1] === "limite" ? "acima do limite" : "muito rápido";
         const via = (b.detalhe.match(/via=(\S+)/) || [])[1] || "";
-        return html`<li><span><strong>${nome}</strong><small>${mat} · ${mot} · ${via}</small></span><small class="lado">${hora(b.em)}</small></li>`;
+        return html`<li><span><strong>${nome}</strong><small>${mot} · ${via}</small></span><small class="lado">${hora(b.em)}</small></li>`;
       })}`) : '<li class="vazio">Nenhuma tentativa bloqueada.</li>';
     }
     const a = $("#atualizado");
@@ -356,11 +353,11 @@ async function telaPessoas() {
       <div class="faixa-acoes"><a class="botao primario" href="#/pessoas/novo">+ Cadastrar</a></div></div>
     <details class="bloco">
       <summary class="botao">Importar planilha (CSV)</summary>
-      <p class="nota">Colunas: <code>matricula;nome;setor</code> (a 1ª linha pode ser cabeçalho). No Excel: Salvar como → CSV (separado por ponto e vírgula). A importação cria só o cadastro; o rosto é feito depois, pessoa por pessoa, com o termo assinado.</p>
+      <p class="nota">Um <strong>nome completo por linha</strong> (a 1ª linha pode ser o cabeçalho “nome”). No Excel: uma coluna com os nomes → Salvar como → CSV. A importação cria só o cadastro; o rosto é feito depois, pessoa por pessoa, com o termo assinado.</p>
       <input type="file" id="csv" accept=".csv,text/csv,text/plain">
     </details>
     <div class="filtros">
-      <input id="busca" type="search" placeholder="Buscar nome, matrícula ou setor" aria-label="Buscar">
+      <input id="busca" type="search" placeholder="Buscar nome" aria-label="Buscar">
       <select id="filtro" aria-label="Filtro">
         <option value="ativos">Ativos</option><option value="sem">Ativos sem facial</option>
         <option value="desligados">Desligados</option><option value="todos">Todos</option>
@@ -373,9 +370,9 @@ async function telaPessoas() {
     const f = $("#filtro").value;
     const lista = todosC.filter((c) =>
       (f === "todos" || (f === "ativos" && c.ativo) || (f === "sem" && c.ativo && !c.bio) || (f === "desligados" && !c.ativo))
-      && (!q || `${c.nome} ${c.matricula} ${c.setor}`.toLowerCase().includes(q)));
+      && (!q || c.nome.toLowerCase().includes(q)));
     $("#lista").innerHTML = lista.length ? String(html`${lista.slice(0, 300).map((c) => html`
-      <li><a href="#/pessoas/${c.id}"><span><strong>${c.nome}</strong><small>${c.matricula}${c.setor ? " · " + c.setor : ""}</small></span>
+      <li><a href="#/pessoas/${c.id}"><span><strong>${c.nome}</strong></span>
       <span class="lado">${c.ativo ? (c.bio ? selo("facial", "verde") : selo("sem facial")) : selo("desligado", "azul")}</span></a></li>`)}`)
       : '<li class="vazio">Ninguém encontrado.</li>';
   };
@@ -391,12 +388,12 @@ async function telaPessoas() {
     const ignorados = [];
     const linhas = lerCSV(await lerArquivo(arq));
     for (const [n, l] of linhas.entries()) {
-      const matricula = (l[0] || "").trim();
-      if (n === 0 && /^matr[ií]cula$/i.test(matricula)) continue;
-      const nome = (l[1] || "").trim().replace(/\s+/g, " ");
-      if (!RE_MATRICULA.test(matricula) || nome.length < 3 || nome.length > 120) { ignorados.push(`linha ${n + 1}`); continue; }
-      try { await D.criarColaborador({ matricula, nome, setor: (l[2] || "").trim().slice(0, 60) }); novos += 1; }
-      catch (err) { ignorados.push(`linha ${n + 1} (${matricula} já existe)`); }
+      // Aceita só o nome; se a planilha antiga tiver "matricula;nome;setor", usa a 2ª coluna
+      const nome = D.normalizarNome(l.length >= 2 && /^[A-Za-z0-9_-]{1,30}$/.test((l[0] || "").trim()) && /\d/.test(l[0]) ? l[1] : l[0]);
+      if (n === 0 && /^(nome|nome completo|matr[ií]cula)$/i.test(nome)) continue;
+      if (nome.length < 3 || nome.length > 120) { ignorados.push(`linha ${n + 1}`); continue; }
+      try { await D.criarColaborador({ nome }); novos += 1; }
+      catch (err) { ignorados.push(`linha ${n + 1} (${nome} já existe)`); }
     }
     await A.auditar("colaboradores_importados", `novos=${novos} ignorados=${ignorados.length}`);
     aviso(`${novos} importado(s).${ignorados.length ? " Ignorados: " + ignorados.slice(0, 8).join(", ") : ""}`, ignorados.length ? "aviso" : "ok", 7000);
@@ -414,7 +411,7 @@ async function telaPessoa(id) {
   pagina(html`
     <p class="migalha"><a href="#/pessoas">← Pessoas</a></p>
     <h1>${c.nome}</h1>
-    <p class="nota">Matrícula ${c.matricula}${c.setor ? " · " + c.setor : ""} · ${c.ativo ? "ativo" : "desligado"}</p>
+    <p class="nota">${c.ativo ? "Ativo" : "Desligado"}</p>
     ${c.ativo ? html`<div class="faixa-acoes">
       <a class="botao primario" href="#/pessoas/${c.id}/facial">${c.bio ? "Refazer" : "Fazer"} cadastro facial</a></div>` : ""}
     <section class="bloco">
@@ -429,7 +426,6 @@ async function telaPessoa(id) {
       <h2>Dados</h2>
       <form id="f" class="formulario">
         <label>Nome completo <input name="nome" value="${c.nome}" required minlength="3" maxlength="120"></label>
-        <label>Setor <input name="setor" value="${c.setor || ""}" maxlength="60"></label>
         <button class="botao">Salvar</button>
       </form>
     </section>
@@ -450,8 +446,11 @@ async function telaPessoa(id) {
   acao("excluir", async () => { if (await confirmar("Excluir definitivamente?", "Apaga cadastro e biometria. As presenças antigas ficam como comprovante.") === null) return; await D.excluirColaborador(c.id); ir("#/pessoas"); });
   $("#f").addEventListener("submit", async (e) => {
     e.preventDefault();
-    await D.atualizarColaborador(c.id, { nome: e.target.nome.value.trim().replace(/\s+/g, " "), setor: e.target.setor.value.trim() }, "colaborador_editado");
-    aviso("Dados salvos.");
+    const nome = D.normalizarNome(e.target.nome.value);
+    const outro = await D.porNome(nome);
+    if (outro && outro.id !== c.id) return aviso(`Já existe alguém cadastrado como “${nome}”.`, "erro");
+    await D.atualizarColaborador(c.id, { nome }, "colaborador_editado");
+    aviso("Nome salvo.");
   });
 }
 
@@ -474,9 +473,7 @@ async function telaCadastro(id) {
       </div>
       <div class="captura-dados">
         ${!c ? html`
-          <label>Matrícula <input name="matricula" required maxlength="30" pattern="[A-Za-z0-9_\\-]{1,30}" autocomplete="off"></label>
-          <label>Nome completo <input name="nome" required minlength="3" maxlength="120" autocomplete="off"></label>
-          <label>Setor <input name="setor" maxlength="60" placeholder="opcional" autocomplete="off"></label>` : ""}
+          <label>Nome completo <input name="nome" required minlength="3" maxlength="120" autocomplete="off" autocapitalize="words" placeholder="ex.: Ana Souza Lima"></label>` : ""}
         <label class="check consentimento"><input type="checkbox" id="consentimento">
           <span>Confirmo que o colaborador <strong>leu e assinou</strong> o <a href="#/termo" target="_blank">termo de consentimento</a> (v${cfg.versao_termo}) e sabe que pode retirar pelo registro manual da organização, sem usar o rosto.</span></label>
         <ul class="dicas"><li>Rosto de frente, sem boné, óculos escuros ou máscara.</li><li>Luz de frente para o rosto.</li><li>Só uma pessoa na câmera.</li></ul>
@@ -497,14 +494,12 @@ async function telaCadastro(id) {
 
   const camposOk = () => {
     if (c) return true;
-    for (const n of ["matricula", "nome"]) if (!form[n].checkValidity()) { form[n].reportValidity(); return false; }
+    if (!form.nome.checkValidity()) { form.nome.reportValidity(); return false; }
     return true;
   };
   async function criarSeNovo() {
     if (c) return c.id;
-    const matricula = form.matricula.value.trim();
-    if (await D.porMatricula(matricula)) throw new Error("Já existe colaborador com essa matrícula.");
-    return D.criarColaborador({ matricula, nome: form.nome.value.trim().replace(/\s+/g, " "), setor: form.setor.value.trim() });
+    return D.criarColaborador({ nome: form.nome.value });
   }
 
   const semBio = $("#sem-bio");
@@ -556,7 +551,7 @@ async function telaCadastro(id) {
         const r = F.ranking(v, c ? c.id : null);
         if (r.id !== null && r.melhor <= cfg.limiar) {
           const o = await D.colaborador(r.id);
-          throw new Error(`Este rosto é muito parecido com o de ${o.nome} (matrícula ${o.matricula}), já cadastrado. Verifique se não é cadastro duplicado.`);
+          throw new Error(`Este rosto é muito parecido com o de ${o.nome}, já cadastrado(a). Verifique se não é cadastro duplicado.`);
         }
       }
       const alvo = await criarSeNovo();
@@ -722,11 +717,11 @@ async function telaTermo() {
     <article class="termo">
       <h1>Termo de consentimento para uso de biometria facial</h1>
       <p><strong>Versão ${cfg.versao_termo}</strong> · Controlador: ${cfg.empresa}${cfg.unidade ? " · " + cfg.unidade : ""}</p>
-      <p>Colaborador(a): ________________________________________ Matrícula: ____________</p>
+      <p>Colaborador(a) (nome completo): ________________________________________________</p>
       <h2>1. Finalidade</h2><p>Usar a imagem do meu rosto <strong>somente</strong> para confirmar minha presença em <strong>eventos internos</strong> (confraternizações, entregas de brindes e kits, treinamentos), no lugar de listas de assinatura e tickets de papel.</p>
-      <h2>2. Dados tratados</h2><p>Nome, matrícula, setor e um <strong>código numérico gerado a partir do rosto</strong>. As imagens capturadas no cadastro são descartadas na hora; <strong>nenhuma foto é armazenada</strong>. Também são registradas data e hora das presenças.</p>
+      <h2>2. Dados tratados</h2><p>Nome completo e um <strong>código numérico gerado a partir do rosto</strong>. As imagens capturadas no cadastro são descartadas na hora; <strong>nenhuma foto é armazenada</strong>. Também são registradas data e hora das presenças.</p>
       <h2>3. Proteção</h2><p>O código biométrico fica <strong>criptografado</strong>, apenas no aparelho usado no evento e nas cópias de segurança da empresa, sem envio para a internet nem para terceiros.</p>
-      <h2>4. Participação voluntária</h2><p>O cadastro facial é <strong>opcional</strong>. Se eu não quiser, ou mudar de ideia, participo normalmente pelo <strong>registro manual feito pela organização</strong> (com conferência da matrícula), sem nenhum prejuízo.</p>
+      <h2>4. Participação voluntária</h2><p>O cadastro facial é <strong>opcional</strong>. Se eu não quiser, ou mudar de ideia, participo normalmente pelo <strong>registro manual feito pela organização</strong>, sem nenhum prejuízo.</p>
       <h2>5. Prazo</h2><p>O código biométrico é mantido enquanto eu tiver vínculo e não revogar este consentimento, e é <strong>apagado</strong> no desligamento ou a meu pedido. O registro de presença pode ser mantido como comprovante.</p>
       <h2>6. Direitos (LGPD, art. 18)</h2><p>Posso pedir acesso, correção ou eliminação dos meus dados e <strong>revogar este consentimento a qualquer momento</strong> (art. 8º, §5º), pelo RH ou pelo Encarregado de Dados.</p>
       <h2>7. Declaração</h2><p>Li e entendi este termo e <strong>consinto, de forma livre, informada e específica</strong>, com o tratamento do meu dado biométrico facial para a finalidade do item 1.</p>

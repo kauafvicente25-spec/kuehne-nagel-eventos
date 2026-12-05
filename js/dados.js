@@ -37,8 +37,31 @@ export const listarColaboradores = async () =>
 export const colaborador = (id) => A.obter("colaboradores", Number(id));
 export const porMatricula = (m) => A.umPorIndice("colaboradores", "matricula", m);
 
-export async function criarColaborador({ matricula, nome, setor }) {
-  if (await porMatricula(matricula)) throw new Error("Já existe colaborador com essa matrícula.");
+export const normalizarNome = (n) => String(n || "").trim().replace(/\s+/g, " ");
+const chaveNome = (n) => normalizarNome(n).toLocaleLowerCase("pt-BR").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+
+/** Procura um colaborador pelo nome completo (sem diferenciar maiúsculas e acentos). */
+export async function porNome(nome) {
+  const k = chaveNome(nome);
+  return (await A.todos("colaboradores")).find((c) => chaveNome(c.nome) === k) || null;
+}
+
+/** Código interno automático (P0001, P0002...). Ninguém precisa digitar matrícula. */
+async function proximoCodigo() {
+  let maior = 0;
+  for (const c of await A.todos("colaboradores")) {
+    const m = /^P(\d+)$/.exec(c.matricula || "");
+    if (m) maior = Math.max(maior, Number(m[1]));
+  }
+  return "P" + String(maior + 1).padStart(4, "0");
+}
+
+export async function criarColaborador({ nome, matricula, setor }) {
+  nome = normalizarNome(nome);
+  if (nome.length < 3 || nome.length > 120) throw new Error("Informe o nome completo.");
+  if (await porNome(nome)) throw new Error(`Já existe alguém cadastrado como “${nome}”. Se for outra pessoa, acrescente um sobrenome.`);
+  matricula = matricula || await proximoCodigo();
+  if (await porMatricula(matricula)) matricula = await proximoCodigo();
   const id = await A.inserir("colaboradores", {
     matricula, nome, setor: setor || "", ativo: true, bio: null, consentimento: null,
     revogado_em: null, criado_em: agora(),
@@ -231,10 +254,10 @@ export async function bloqueios(eventoId) {
 export async function csvPresencas(eventoId) {
   const e = await evento(eventoId);
   const lista = (await presencas(eventoId)).sort((a, b) => a.registrado_em.localeCompare(b.registrado_em) || a.id - b.id);
-  const linhas = [["Evento", "Brinde", "Matrícula", "Nome", "Setor", "Retirada nº", "Limite", "Data/hora", "Método",
+  const linhas = [["Evento", "Brinde", "Nome", "Retirada nº", "Limite", "Data/hora", "Método",
     "Exceção", "Distância", "Aparelho", "Observação"]];
   for (const p of lista) {
-    linhas.push([e.nome, e.brinde, p.matricula, p.nome, p.setor, p.numero || 1, e.limite, fmtDataHora(p.registrado_em),
+    linhas.push([e.nome, e.brinde, p.nome, p.numero || 1, e.limite, fmtDataHora(p.registrado_em),
       p.metodo, p.excecao ? "sim" : "", p.distancia != null ? p.distancia.toFixed(3).replace(".", ",") : "",
       p.aparelho, p.observacao]);
   }

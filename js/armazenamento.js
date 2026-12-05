@@ -235,7 +235,7 @@ export async function exportarBackup() {
 export async function importarBackup(texto, senha) {
   let pacote;
   try { pacote = JSON.parse(texto); } catch (e) { throw new Error("Arquivo inválido."); }
-  if (pacote.app !== "acesso-facial" || pacote.formato !== 1) throw new Error("Este arquivo não é um backup do Acesso Facial.");
+  if (pacote.app !== "acesso-facial" || pacote.formato !== 1) throw new Error("Este arquivo não é um backup do Eventos KN.");
   const c = desserializar(pacote.cofre);
   let dekBruta;
   try {
